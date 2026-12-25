@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="hr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#163d34">
+<title>Božićna ruta – Oba kviza</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#e8eee4;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#163d34;display:flex;justify-content:center;align-items:flex-start;padding:clamp(0px,3vw,24px)}
+#game{width:100%;max-width:680px;background:#E7EDE3;border-radius:20px;overflow:hidden;box-shadow:0 12px 50px #173a3420}
+button,input{font:inherit}button{border:none;cursor:pointer;border-radius:12px;padding:13px;font-weight:750}button:disabled{opacity:.55;cursor:default}button:focus-visible,input:focus-visible{outline:3px solid #fff9e7;outline-offset:3px}
+.gold{background:#e2af55;color:#163d34}.secondary{background:#315c50;color:#fff9e7}.head{padding:18px;background:#163d34;color:#fff9e7;display:flex;justify-content:space-between;align-items:center;gap:12px}.head strong{font-size:18px}.head span{font-size:13px;color:#edc77a;text-align:right}
+.panel{background:#163d34;color:#fff9e7;padding:22px;border-radius:22px 22px 0 0;margin-top:-3px;position:relative;min-height:265px}
+h2{font-size:clamp(23px,5.5vw,29px);line-height:1.28;margin:14px 0 24px;color:#fff9e7}.tag{font-size:11px;letter-spacing:1.5px;font-weight:800;color:#b9d1c4}
+input{min-width:0;width:100%;padding:14px;border:1.5px solid #86a79b;border-radius:12px;background:#254b43;color:white;outline:none}input::placeholder{color:#bbcec5}.answer{display:flex;gap:8px}.answer input{flex:1}
+.progress{display:flex;gap:6px;margin:12px 0 22px}.progress i{height:5px;flex:1;border-radius:3px;background:#426b60}.progress i.active{background:#e2af55}
+.ghost{background:none;color:#b8cfc4;font-size:13px}.choice{display:block;width:100%;margin:12px 0;text-align:left;padding:17px}.choice small{display:block;font-weight:400;margin-top:5px}.feedback{font-size:14px;min-height:21px;margin-top:12px}.footer{display:flex;justify-content:space-between;align-items:center;margin-top:12px;gap:8px;flex-wrap:wrap}
+.keyrow{margin-bottom:13px}.keyrow label{display:block;font-size:12px;margin-bottom:6px;color:#c4d6ce}.small{font-size:13px;color:#bad1c5;line-height:1.5}svg{width:100%;height:auto;display:block}.full{display:block;width:100%;margin-top:10px}.finish{text-align:center}.finish .gift{font-size:60px}.keyrow input{padding:10px 12px}
+@media(max-width:500px){body{padding:0}#game{border-radius:0;min-height:100svh;display:flex;flex-direction:column;box-shadow:none}.panel{flex:1;padding:20px}.head{padding:16px}.answer input{font-size:16px}}
+</style>
+</head>
+<body>
+<main id="game">
+<header class="head"><strong>🎄 BOŽIĆNA RUTA</strong><span id="counter"></span></header>
+<svg viewBox="0 0 380 290" role="img" aria-label="Stilizirana karta božićnog putovanja">
+<rect width="380" height="290" fill="#e5ebe1"/>
+<path d="M0 0H120L102 52 65 84 19 77 0 110Z M236 0L260 67 310 81 380 38V0Z M280 192L380 159V290H248Z" fill="#c6d9c6"/>
+<g fill="none" stroke="#cfddcd" stroke-width="1.5">
+<ellipse cx="22" cy="210" rx="56" ry="36"/><ellipse cx="22" cy="210" rx="44" ry="26"/><ellipse cx="22" cy="210" rx="32" ry="16"/>
+<ellipse cx="285" cy="40" rx="72" ry="39"/><ellipse cx="285" cy="40" rx="56" ry="27"/><ellipse cx="285" cy="40" rx="39" ry="16"/>
+<ellipse cx="208" cy="260" rx="65" ry="42"/><ellipse cx="208" cy="260" rx="50" ry="31"/><ellipse cx="208" cy="260" rx="32" ry="20"/>
+</g>
+<path d="M0 227 Q65 178 107 228 T183 258 T290 238 T380 251" fill="none" stroke="#a2cbd5" stroke-width="13"/>
+<path d="M0 102L91 117 134 144 227 91 380 103 M81 0L111 73 175 121 150 221 135 290 M326 0L303 97 330 155 380 182" fill="none" stroke="#fffdf3" stroke-width="3"/>
+<g id="trees"></g>
+<path id="road" fill="none" stroke="#fffef5" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+<path id="base" fill="none" stroke="#a4b5a7" stroke-width="3.5" stroke-dasharray="6 5" stroke-linecap="round" stroke-linejoin="round"/>
+<path id="route" fill="none" stroke="#ce943d" stroke-width="5" stroke-dasharray="7 4" stroke-linecap="round" stroke-linejoin="round"/>
+<g id="stops"></g><g id="car"></g>
+<rect x="11" y="12" width="115" height="30" rx="8" fill="#fffdf3"/>
+<text id="mapTitle" x="68.5" y="31" font-size="11" font-weight="800" text-anchor="middle" fill="#163d34"></text>
+<rect x="254" y="251" width="115" height="28" rx="7" fill="#163d34"/>
+<text id="mapProgress" x="311.5" y="269" font-size="11" font-weight="700" fill="#fff9e7" text-anchor="middle"></text>
+</svg>
+<section class="panel" id="panel" aria-live="polite"></section>
+</main>
+<script id="config" type="application/json">{"quizzes": [0, 1]}</script>
+<script>
+(()=>{
+const $=s=>document.querySelector(s),cfg=JSON.parse($("#config").textContent);
+const quizzes=[
+["Kad je grijanje preskupo, što možeš obući?","Što te drži oko vrata (osim mene)?","Fini gospon hoda u…?","Fini gospon se presvuče u…?"],
+["Od čega ćeš postati još jači?","Što je „oblak” koji možeš nositi?","Što ti pomaže u borbi protiv nereda koje seke ostave u sobi?","Što će nam olakšati online komunikaciju?"]
+];
+const routes=[[[320,220],[232,164],[132,180],[58,74]],[[53,230],[134,132],[229,156],[316,54]]];
+const cities=[["Vukovar","Osijek","Slavonski Brod","Zagreb"],["Zagreb","Karlovac","Ogulin","Rijeka"]];
+const names=["Vukovar – Zagreb","Zagreb – Rijeka"],available=cfg.quizzes;
+let key=cfg.answers||[Array(4).fill(""),Array(4).fill("")],quiz=available[0],index=0,mode="menu",solved=0,locked=false,completed=[false,false];
+const norm=s=>s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ/g,"d").trim().replace(/[.!?]+$/g,"");
+$("#trees").innerHTML=[[21,82],[39,97],[72,27],[95,43],[150,40],[168,23],[213,25],[234,42],[356,64],[344,103],[358,131],[286,194],[309,209],[335,200],[360,227],[222,184],[203,196],[157,256],[178,278],[21,169],[45,156],[79,270]].map(([x,y])=>`<g transform="translate(${x} ${y})"><path d="M0 -9L-6 2H-3L-8 7H8L3 2H6Z" fill="#85a58b"/><rect x="-1" y="7" width="2" height="4" fill="#9e8b6c"/></g>`).join("");
+function map(){
+const pts=routes[quiz],p=mode==="finish"?3:index,path=a=>"M"+a.map(v=>v.join(" ")).join(" L");
+$("#road").setAttribute("d",path(pts));$("#base").setAttribute("d",path(pts));$("#route").setAttribute("d",path(pts.slice(0,p+1)));
+$("#stops").innerHTML=pts.map(([x,y],j)=>`<g><circle cx="${x}" cy="${y}" r="11" fill="${j<p||mode==="finish"?"#dbaa53":"#fffdf3"}" stroke="#163d34" stroke-width="2"/><text x="${x}" y="${y+3.5}" font-size="10" font-weight="800" text-anchor="middle" fill="#163d34">${j+1}</text><text x="${x>265?x-15:x+15}" y="${y+25}" text-anchor="${x>265?"end":"start"}" font-size="10" font-weight="650" fill="#163d34">${cities[quiz][j]}</text></g>`).join("");
+const [x,y]=pts[p];$("#car").innerHTML=`<g transform="translate(${x} ${y-16})"><circle r="16" fill="#163d34" stroke="white" stroke-width="2"/><text text-anchor="middle" y="6" font-size="18">${mode==="finish"?"🎁":"🚗"}</text></g>`;
+$("#mapTitle").textContent=available.length===2&&mode==="menu"?"BOŽIĆNA RUTA":"KVIZ "+(quiz+1);
+$("#mapProgress").textContent=(mode==="finish"?4:mode==="menu"?0:index+1)+" / 4 POSTAJE";
+$("#counter").textContent=mode==="play"?`Kviz ${quiz+1} · ${index+1}/4`:available.length===2?"2 kviza · 8 poklona":"Kviz "+(available[0]+1)+" · 4 poklona";
+}
+function menu(){
+mode="menu";index=0;map();
+$("#panel").innerHTML=`<div class="tag">${available.length===2?"ODABERI PUTOVANJE":"BOŽIĆNO PUTOVANJE"}</div><h2>Koliko daleko možeš stići?</h2>${available.map((k,j)=>`<button class="choice ${j?"secondary":"gold"}" id="choice${k}">🎁 KVIZ ${k+1} ${completed[k]?"✓":""}<small>4 pitanja · ${names[k]}</small></button>`).join("")}<button class="ghost" id="setup">⚙ Postavi točne odgovore</button>`;
+available.forEach(k=>$("#choice"+k).onclick=()=>start(k));$("#setup").onclick=setup;
+}
+function setup(){
+mode="setup";
+$("#panel").innerHTML=`<div class="tag">POSTAVKE KVIZA</div><h2>Točni odgovori</h2><p class="small">Više prihvatljivih odgovora odvoji znakom |. Ako polje ostaviš prazno, odgovor se neće automatski ocjenjivati.</p>${available.map(k=>`<h3 style="color:#e2af55">Kviz ${k+1}</h3>${quizzes[k].map((q,i)=>`<div class="keyrow"><label for="key${k}${i}">${i+1}. ${q}</label><input id="key${k}${i}" placeholder="Odgovor" autocomplete="off"></div>`).join("")}`).join("")}<button id="save" class="gold full">Spremi i vrati se na početak</button><button id="export" class="secondary full">Preuzmi HTML s ovim odgovorima</button><button class="ghost" id="back">Natrag</button>`;
+available.forEach(k=>quizzes[k].forEach((q,i)=>$("#key"+k+i).value=key[k][i]));
+function read(){available.forEach(k=>key[k]=quizzes[k].map((q,i)=>$("#key"+k+i).value))}
+$("#save").onclick=()=>{read();menu()};
+$("#export").onclick=()=>{read();const clone=document.documentElement.cloneNode(true);clone.querySelector("#config").textContent=JSON.stringify({...cfg,answers:key}).replace(/</g,"\\u003c");clone.querySelector("#panel").innerHTML="";const b=new Blob(["<!doctype html>\n",clone.outerHTML],{type:"text/html;charset=utf-8"});const u=URL.createObjectURL(b),a=document.createElement("a");a.href=u;a.download=available.length===2?"Bozicna_ruta_s_odgovorima.html":"Bozicna_ruta_kviz_"+(available[0]+1)+"_s_odgovorima.html";a.click();setTimeout(()=>URL.revokeObjectURL(u),3000)};
+$("#back").onclick=menu;
+}
+function start(k){quiz=k;index=0;solved=0;mode="play";play()}
+function play(){
+locked=false;map();
+$("#panel").innerHTML=`<div class="tag">KVIZ ${quiz+1} · ${index+1} / 4</div><div class="progress">${[0,1,2,3].map(j=>`<i class="${j<=index?"active":""}"></i>`).join("")}</div><h2>${quizzes[quiz][index]}</h2><form class="answer" id="answerForm"><input id="guess" placeholder="Upiši odgovor…" aria-label="Tvoj odgovor" autocomplete="off"><button type="submit" class="gold" id="submit">Pošalji</button></form><div class="feedback" id="feedback" role="status"></div><div class="footer"><button class="ghost" id="home">Početni izbornik</button><button class="ghost" id="skip">Preskoči</button><button class="gold" id="next" style="display:none">Dalje →</button></div>`;
+$("#home").onclick=menu;$("#skip").onclick=next;$("#next").onclick=next;
+$("#answerForm").onsubmit=e=>{e.preventDefault();if(locked)return;const g=$("#guess").value.trim();if(!g)return;const k=key[quiz][index].trim();
+if(k&&!k.split("|").some(a=>norm(a)===norm(g))){$("#feedback").style.color="#ffb5a3";$("#feedback").textContent="Nije to! Pokušaj ponovno.";return}
+if(k)solved++;$("#feedback").style.color="#eac77f";$("#feedback").textContent=k?"Točno! 🎁":"Odgovor je upisan. Potvrdi ga s osobom koja je pripremila poklon.";
+locked=true;$("#guess").disabled=true;$("#submit").disabled=true;$("#next").style.display="inline-block";$("#skip").style.display="none";};
+}
+function next(){
+if(index<3){index++;play();return}
+completed[quiz]=true;mode="finish";map();
+$("#panel").innerHTML=`<div class="finish"><div class="gift">🎁🎄</div><h2>Stigao si do cilja!</h2><p>Kviz ${quiz+1} je završen.</p>${key[quiz].every(v=>v.trim())?`<p>Točnih odgovora: ${solved} / 4</p>`:""}<p>Sretan Božić, fini gospon! ❤️</p><button class="gold full" id="again">${available.length===2?"Pokreni kviz "+(2-quiz):"Igraj ponovno"}</button><button class="ghost" id="menu">Početni izbornik</button></div>`;
+$("#again").onclick=()=>start(available.length===2?1-quiz:quiz);$("#menu").onclick=menu;
+}
+menu();
+})();
+</script>
+</body></html>
