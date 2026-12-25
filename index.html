@@ -7,7 +7,7 @@
 <title>Božićna ruta – Oba kviza</title>
 <style>
 *{box-sizing:border-box}body{margin:0;min-height:100vh;background:#e8eee4;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#163d34;display:flex;justify-content:center;align-items:flex-start;padding:clamp(0px,3vw,24px)}
-#game{width:100%;max-width:680px;background:#E7EDE3;border-radius:20px;overflow:hidden;box-shadow:0 12px 50px #173a3420}
+#game{position:relative;width:100%;max-width:680px;background:#E7EDE3;border-radius:20px;overflow:hidden;box-shadow:0 12px 50px #173a3420}
 button,input{font:inherit}button{border:none;cursor:pointer;border-radius:12px;padding:13px;font-weight:750}button:disabled{opacity:.55;cursor:default}button:focus-visible,input:focus-visible{outline:3px solid #fff9e7;outline-offset:3px}
 .gold{background:#e2af55;color:#163d34}.secondary{background:#315c50;color:#fff9e7}.head{padding:18px;background:#163d34;color:#fff9e7;display:flex;justify-content:space-between;align-items:center;gap:12px}.head strong{font-size:18px}.head span{font-size:13px;color:#edc77a;text-align:right}
 .panel{background:#163d34;color:#fff9e7;padding:22px;border-radius:22px 22px 0 0;margin-top:-3px;position:relative;min-height:265px}
@@ -17,13 +17,25 @@ input{min-width:0;width:100%;padding:14px;border:1.5px solid #86a79b;border-radi
 .ghost{background:none;color:#b8cfc4;font-size:13px}.choice{display:block;width:100%;margin:12px 0;text-align:left;padding:17px}.choice small{display:block;font-weight:400;margin-top:5px}.feedback{font-size:14px;min-height:21px;margin-top:12px}.footer{display:flex;justify-content:space-between;align-items:center;margin-top:12px;gap:8px;flex-wrap:wrap}
 .keyrow{margin-bottom:13px}.keyrow label{display:block;font-size:12px;margin-bottom:6px;color:#c4d6ce}.small{font-size:13px;color:#bad1c5;line-height:1.5}svg{width:100%;height:auto;display:block}.full{display:block;width:100%;margin-top:10px}.finish{text-align:center}.finish .gift{font-size:60px}.keyrow input{padding:10px 12px}
 @media(max-width:500px){body{padding:0}#game{border-radius:0;min-height:100svh;display:flex;flex-direction:column;box-shadow:none}.panel{flex:1;padding:20px}.head{padding:16px}.answer input{font-size:16px}}
+#hud{transition:opacity .4s}
+#drive{position:absolute;inset:0;z-index:20;opacity:0;pointer-events:none;transition:opacity .45s ease;background:#cfe0e8}
+#drive.on{opacity:1;pointer-events:auto}
+#drive canvas,#party canvas{width:100%;height:100%;display:block}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:60}
+#party{position:fixed;inset:0;z-index:50;display:none;background:#050b1f}
+#party.on{display:block}
+#party .btns{position:absolute;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:10px;flex-wrap:wrap;justify-content:center;width:min(92%,460px);opacity:0;pointer-events:none;transition:opacity .8s}
+#party .btns.show{opacity:1;pointer-events:auto}
+#party .btns button{flex:1;min-width:150px}
+.shake{animation:shake .4s}
+@keyframes shake{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
 </style>
 </head>
 <body>
 <main id="game">
 <header class="head"><strong>🎄 BOŽIĆNA RUTA</strong><span id="counter"></span></header>
 <svg viewBox="0 0 380 290" role="img" aria-label="Stilizirana karta božićnog putovanja">
-<rect width="380" height="290" fill="#e5ebe1"/>
+<rect x="-400" y="-400" width="1180" height="1090" fill="#e5ebe1"/>
 <path d="M0 0H120L102 52 65 84 19 77 0 110Z M236 0L260 67 310 81 380 38V0Z M280 192L380 159V290H248Z" fill="#c6d9c6"/>
 <g fill="none" stroke="#cfddcd" stroke-width="1.5">
 <ellipse cx="22" cy="210" rx="56" ry="36"/><ellipse cx="22" cy="210" rx="44" ry="26"/><ellipse cx="22" cy="210" rx="32" ry="16"/>
@@ -37,14 +49,19 @@ input{min-width:0;width:100%;padding:14px;border:1.5px solid #86a79b;border-radi
 <path id="base" fill="none" stroke="#a4b5a7" stroke-width="3.5" stroke-dasharray="6 5" stroke-linecap="round" stroke-linejoin="round"/>
 <path id="route" fill="none" stroke="#ce943d" stroke-width="5" stroke-dasharray="7 4" stroke-linecap="round" stroke-linejoin="round"/>
 <g id="stops"></g><g id="car"></g>
+<g id="hud">
 <rect x="11" y="12" width="115" height="30" rx="8" fill="#fffdf3"/>
 <text id="mapTitle" x="68.5" y="31" font-size="11" font-weight="800" text-anchor="middle" fill="#163d34"></text>
 <rect x="254" y="251" width="115" height="28" rx="7" fill="#163d34"/>
 <text id="mapProgress" x="311.5" y="269" font-size="11" font-weight="700" fill="#fff9e7" text-anchor="middle"></text>
+</g>
 </svg>
 <section class="panel" id="panel" aria-live="polite"></section>
+<div id="drive" aria-hidden="true"><canvas id="driveCanvas"></canvas></div>
 </main>
-<script id="config" type="application/json">{"quizzes": [0, 1]}</script>
+<canvas id="fx" aria-hidden="true"></canvas>
+<div id="party" role="dialog" aria-label="Stigao si do cilja! Sretan Božić, fini gospon!"><canvas id="partyCanvas"></canvas><div class="btns" id="partyBtns"></div></div>
+<script id="config" type="application/json">{"quizzes":[0,1],"answers":[["hoodie blanket|hoodie|hoodie deka|blanket hoodie","šal|šala","kaput|kaputu|kaputa","jakna|jaknu|jakni"],["proteini|proteina|protein|proteine","trenirka|trenirku|trenirke|trenerka|trenerku","organizator|organizatora|organizer","slušalice|slušalica|airpods|air pods|airpodsi|airpodse|airpodsa|airpodove"]]}</script>
 <script>
 (()=>{
 const $=s=>document.querySelector(s),cfg=JSON.parse($("#config").textContent);
@@ -52,50 +69,196 @@ const quizzes=[
 ["Kad je grijanje preskupo, što možeš obući?","Što te drži oko vrata (osim mene)?","Fini gospon hoda u…?","Fini gospon se presvuče u…?"],
 ["Od čega ćeš postati još jači?","Što je „oblak” koji možeš nositi?","Što ti pomaže u borbi protiv nereda koje seke ostave u sobi?","Što će nam olakšati online komunikaciju?"]
 ];
-const routes=[[[320,220],[232,164],[132,180],[58,74]],[[53,230],[134,132],[229,156],[316,54]]];
-const cities=[["Vukovar","Osijek","Slavonski Brod","Zagreb"],["Zagreb","Karlovac","Ogulin","Rijeka"]];
+const routes=[[[320,220],[232,164],[132,180],[98,128],[58,74]],[[53,230],[134,132],[229,156],[272,104],[316,54]]];
+const cities=[["Vukovar","Osijek","Slavonski Brod","Kutina","Zagreb"],["Zagreb","Karlovac","Ogulin","Delnice","Rijeka"]];
 const names=["Vukovar – Zagreb","Zagreb – Rijeka"],available=cfg.quizzes;
-let key=cfg.answers||[Array(4).fill(""),Array(4).fill("")],quiz=available[0],index=0,mode="menu",solved=0,locked=false,completed=[false,false];
-const norm=s=>s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ/g,"d").trim().replace(/[.!?]+$/g,"");
+let key=cfg.answers||[Array(4).fill(""),Array(4).fill("")],quiz=available[0],index=0,pos=0,mode="menu",solved=0,busy=false,completed=[false,false];
+const norm=s=>s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ/g,"d").replace(/[^a-z0-9]/g,"");
+const matches=(k,g)=>{const G=norm(g);return k.split("|").some(a=>{const A=norm(a);return A&&(G===A||(A.length>=3&&G.includes(A)))})};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const svg=$("svg"),FULL=[0,0,380,290];let vb=FULL.slice();
+const setVB=v=>{vb=v.slice();svg.setAttribute("viewBox",vb.join(" "))};
+const around=([x,y])=>{const w=118,h=w*290/380;return[Math.max(0,Math.min(380-w,x-w/2)),Math.max(0,Math.min(290-h,y-h/2)),w,h]};
+const ease=k=>k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
+function zoomTo(t,dur){const from=vb.slice();return new Promise(r=>{const t0=performance.now();requestAnimationFrame(function f(now){const k=ease(Math.min(1,(now-t0)/dur));svg.setAttribute("viewBox",from.map((v,i)=>v+(t[i]-v)*k).join(" "));if(now-t0<dur)requestAnimationFrame(f);else{setVB(t);r()}})})}
+const hud=on=>$("#hud").style.opacity=on?1:0;
 $("#trees").innerHTML=[[21,82],[39,97],[72,27],[95,43],[150,40],[168,23],[213,25],[234,42],[356,64],[344,103],[358,131],[286,194],[309,209],[335,200],[360,227],[222,184],[203,196],[157,256],[178,278],[21,169],[45,156],[79,270]].map(([x,y])=>`<g transform="translate(${x} ${y})"><path d="M0 -9L-6 2H-3L-8 7H8L3 2H6Z" fill="#85a58b"/><rect x="-1" y="7" width="2" height="4" fill="#9e8b6c"/></g>`).join("");
 function map(){
-const pts=routes[quiz],p=mode==="finish"?3:index,path=a=>"M"+a.map(v=>v.join(" ")).join(" L");
+const pts=routes[quiz],last=pts.length-1,p=pos,path=a=>"M"+a.map(v=>v.join(" ")).join(" L");
 $("#road").setAttribute("d",path(pts));$("#base").setAttribute("d",path(pts));$("#route").setAttribute("d",path(pts.slice(0,p+1)));
-$("#stops").innerHTML=pts.map(([x,y],j)=>`<g><circle cx="${x}" cy="${y}" r="11" fill="${j<p||mode==="finish"?"#dbaa53":"#fffdf3"}" stroke="#163d34" stroke-width="2"/><text x="${x}" y="${y+3.5}" font-size="10" font-weight="800" text-anchor="middle" fill="#163d34">${j+1}</text><text x="${x>265?x-15:x+15}" y="${y+25}" text-anchor="${x>265?"end":"start"}" font-size="10" font-weight="650" fill="#163d34">${cities[quiz][j]}</text></g>`).join("");
-const [x,y]=pts[p];$("#car").innerHTML=`<g transform="translate(${x} ${y-16})"><circle r="16" fill="#163d34" stroke="white" stroke-width="2"/><text text-anchor="middle" y="6" font-size="18">${mode==="finish"?"🎁":"🚗"}</text></g>`;
+$("#stops").innerHTML=pts.map(([x,y],j)=>`<g><circle cx="${x}" cy="${y}" r="11" fill="${j<=p&&mode!=="menu"?"#dbaa53":"#fffdf3"}" stroke="#163d34" stroke-width="2"/><text x="${x}" y="${y+3.5}" font-size="10" font-weight="800" text-anchor="middle" fill="#163d34">${j+1}</text><text x="${x>265?x-15:x+15}" y="${y+25}" text-anchor="${x>265?"end":"start"}" font-size="10" font-weight="650" fill="#163d34">${cities[quiz][j]}</text></g>`).join("");
+const [x,y]=pts[p];$("#car").innerHTML=`<g transform="translate(${x} ${y-16})"><circle r="16" fill="#163d34" stroke="white" stroke-width="2"/><text text-anchor="middle" y="6" font-size="18">${p===last?"🎁":"🚗"}</text></g>`;
 $("#mapTitle").textContent=available.length===2&&mode==="menu"?"BOŽIĆNA RUTA":"KVIZ "+(quiz+1);
-$("#mapProgress").textContent=(mode==="finish"?4:mode==="menu"?0:index+1)+" / 4 POSTAJE";
+$("#mapProgress").textContent=mode==="menu"?"5 POSTAJA":(p+1)+" / 5 POSTAJA";
 $("#counter").textContent=mode==="play"?`Kviz ${quiz+1} · ${index+1}/4`:available.length===2?"2 kviza · 8 poklona":"Kviz "+(available[0]+1)+" · 4 poklona";
 }
 function menu(){
-mode="menu";index=0;map();
-$("#panel").innerHTML=`<div class="tag">${available.length===2?"ODABERI PUTOVANJE":"BOŽIĆNO PUTOVANJE"}</div><h2>Koliko daleko možeš stići?</h2>${available.map((k,j)=>`<button class="choice ${j?"secondary":"gold"}" id="choice${k}">🎁 KVIZ ${k+1} ${completed[k]?"✓":""}<small>4 pitanja · ${names[k]}</small></button>`).join("")}<button class="ghost" id="setup">⚙ Postavi točne odgovore</button>`;
-available.forEach(k=>$("#choice"+k).onclick=()=>start(k));$("#setup").onclick=setup;
+mode="menu";index=0;pos=0;setVB(FULL);hud(1);map();
+$("#panel").innerHTML=`<div class="tag">${available.length===2?"ODABERI PUTOVANJE":"BOŽIĆNO PUTOVANJE"}</div><h2>Koliko daleko možeš stići?</h2>${available.map((k,j)=>`<button class="choice ${j?"secondary":"gold"}" id="choice${k}">🎁 KVIZ ${k+1} ${completed[k]?"✓":""}<small>4 pitanja · ${names[k]}</small></button>`).join("")}${location.hash==="#postavke"?`<button class="ghost" id="setup">⚙ Postavi točne odgovore</button>`:""}`;
+available.forEach(k=>$("#choice"+k).onclick=()=>start(k));if($("#setup"))$("#setup").onclick=setup;
 }
 function setup(){
 mode="setup";
-$("#panel").innerHTML=`<div class="tag">POSTAVKE KVIZA</div><h2>Točni odgovori</h2><p class="small">Više prihvatljivih odgovora odvoji znakom |. Ako polje ostaviš prazno, odgovor se neće automatski ocjenjivati.</p>${available.map(k=>`<h3 style="color:#e2af55">Kviz ${k+1}</h3>${quizzes[k].map((q,i)=>`<div class="keyrow"><label for="key${k}${i}">${i+1}. ${q}</label><input id="key${k}${i}" placeholder="Odgovor" autocomplete="off"></div>`).join("")}`).join("")}<button id="save" class="gold full">Spremi i vrati se na početak</button><button id="export" class="secondary full">Preuzmi HTML s ovim odgovorima</button><button class="ghost" id="back">Natrag</button>`;
+$("#panel").innerHTML=`<div class="tag">POSTAVKE KVIZA</div><h2>Točni odgovori</h2><p class="small">Više prihvatljivih odgovora odvoji znakom |. Ako polje ostaviš prazno, odgovor se neće automatski ocjenjivati.</p>${available.map(k=>`<h3 style="color:#e2af55">Kviz ${k+1}</h3>${quizzes[k].map((q,i)=>`<div class="keyrow"><label for="key${k}${i}">${i+1}. ${q}</label><input id="key${k}${i}" placeholder="Odgovor" autocomplete="off"></div>`).join("")}`).join("")}<button id="save" class="gold full">Spremi i vrati se na početak</button><button class="ghost" id="back">Natrag</button>`;
 available.forEach(k=>quizzes[k].forEach((q,i)=>$("#key"+k+i).value=key[k][i]));
-function read(){available.forEach(k=>key[k]=quizzes[k].map((q,i)=>$("#key"+k+i).value))}
-$("#save").onclick=()=>{read();menu()};
-$("#export").onclick=()=>{read();const clone=document.documentElement.cloneNode(true);clone.querySelector("#config").textContent=JSON.stringify({...cfg,answers:key}).replace(/</g,"\\u003c");clone.querySelector("#panel").innerHTML="";const b=new Blob(["<!doctype html>\n",clone.outerHTML],{type:"text/html;charset=utf-8"});const u=URL.createObjectURL(b),a=document.createElement("a");a.href=u;a.download=available.length===2?"Bozicna_ruta_s_odgovorima.html":"Bozicna_ruta_kviz_"+(available[0]+1)+"_s_odgovorima.html";a.click();setTimeout(()=>URL.revokeObjectURL(u),3000)};
+$("#save").onclick=()=>{available.forEach(k=>key[k]=quizzes[k].map((q,i)=>$("#key"+k+i).value));menu()};
 $("#back").onclick=menu;
 }
-function start(k){quiz=k;index=0;solved=0;mode="play";play()}
+function start(k){quiz=k;index=0;pos=0;solved=0;mode="play";setVB(FULL);hud(1);play()}
 function play(){
-locked=false;map();
-$("#panel").innerHTML=`<div class="tag">KVIZ ${quiz+1} · ${index+1} / 4</div><div class="progress">${[0,1,2,3].map(j=>`<i class="${j<=index?"active":""}"></i>`).join("")}</div><h2>${quizzes[quiz][index]}</h2><form class="answer" id="answerForm"><input id="guess" placeholder="Upiši odgovor…" aria-label="Tvoj odgovor" autocomplete="off"><button type="submit" class="gold" id="submit">Pošalji</button></form><div class="feedback" id="feedback" role="status"></div><div class="footer"><button class="ghost" id="home">Početni izbornik</button><button class="ghost" id="skip">Preskoči</button><button class="gold" id="next" style="display:none">Dalje →</button></div>`;
-$("#home").onclick=menu;$("#skip").onclick=next;$("#next").onclick=next;
-$("#answerForm").onsubmit=e=>{e.preventDefault();if(locked)return;const g=$("#guess").value.trim();if(!g)return;const k=key[quiz][index].trim();
-if(k&&!k.split("|").some(a=>norm(a)===norm(g))){$("#feedback").style.color="#ffb5a3";$("#feedback").textContent="Nije to! Pokušaj ponovno.";return}
-if(k)solved++;$("#feedback").style.color="#eac77f";$("#feedback").textContent=k?"Točno! 🎁":"Odgovor je upisan. Potvrdi ga s osobom koja je pripremila poklon.";
-locked=true;$("#guess").disabled=true;$("#submit").disabled=true;$("#next").style.display="inline-block";$("#skip").style.display="none";};
+busy=false;map();
+$("#panel").innerHTML=`<div class="tag">KVIZ ${quiz+1} · ${index+1} / 4</div><div class="progress">${[0,1,2,3].map(j=>`<i class="${j<=index?"active":""}"></i>`).join("")}</div><h2>${quizzes[quiz][index]}</h2><form class="answer" id="answerForm"><input id="guess" placeholder="Upiši odgovor…" aria-label="Tvoj odgovor" autocomplete="off"><button type="submit" class="gold" id="submit">Pošalji</button></form><div class="feedback" id="feedback" role="status"></div><div class="footer"><button class="ghost" id="home">Početni izbornik</button><button class="ghost" id="skip">Preskoči</button></div>`;
+$("#home").onclick=()=>{if(!busy)menu()};$("#skip").onclick=()=>{if(!busy)advance(false)};
+$("#answerForm").onsubmit=e=>{e.preventDefault();if(busy)return;const inp=$("#guess"),g=inp.value.trim();if(!g)return;const k=(key[quiz][index]||"").trim();
+if(k&&!matches(k,g)){$("#feedback").style.color="#ffb5a3";$("#feedback").textContent="Nije to! Pokušaj ponovno.";inp.classList.remove("shake");void inp.offsetWidth;inp.classList.add("shake");return}
+if(k)solved++;$("#feedback").style.color="#eac77f";$("#feedback").textContent=k?"Točno! 🎁 Krećemo dalje…":"Odgovor je upisan. Krećemo dalje…";advance(true)};
 }
-function next(){
-if(index<3){index++;play();return}
+async function advance(ok){
+busy=true;["#guess","#submit","#skip","#home"].forEach(s=>$(s)&&($(s).disabled=true));
+if(ok){confetti(150);await sleep(1300)}
+const pts=routes[quiz];hud(0);
+await zoomTo(around(pts[pos]),1000);await sleep(150);
+await roadTrip(cities[quiz][pos],cities[quiz][pos+1],()=>{pos++;map();setVB(around(pts[pos]))});
+await sleep(450);await zoomTo(FULL,1100);hud(1);
+if(index<3){index++;play()}else finish();
+}
+function finish(){
 completed[quiz]=true;mode="finish";map();
-$("#panel").innerHTML=`<div class="finish"><div class="gift">🎁🎄</div><h2>Stigao si do cilja!</h2><p>Kviz ${quiz+1} je završen.</p>${key[quiz].every(v=>v.trim())?`<p>Točnih odgovora: ${solved} / 4</p>`:""}<p>Sretan Božić, fini gospon! ❤️</p><button class="gold full" id="again">${available.length===2?"Pokreni kviz "+(2-quiz):"Igraj ponovno"}</button><button class="ghost" id="menu">Početni izbornik</button></div>`;
-$("#again").onclick=()=>start(available.length===2?1-quiz:quiz);$("#menu").onclick=menu;
+const again=available.length===2?"Pokreni kviz "+(2-quiz):"Igraj ponovno";
+$("#panel").innerHTML=`<div class="finish"><div class="gift">🎁🎄</div><h2>Stigao si do cilja!</h2><p>Kviz ${quiz+1} je završen.</p>${key[quiz].every(v=>v.trim())?`<p>Točnih odgovora: ${solved} / 4</p>`:""}<p>Sretan Božić, fini gospon! ❤️</p><button class="gold full" id="again">${again}</button><button class="secondary full" id="fw">🎆 Ponovi vatromet</button><button class="ghost" id="menu">Početni izbornik</button></div>`;
+$("#again").onclick=()=>start(available.length===2?1-quiz:quiz);$("#menu").onclick=menu;$("#fw").onclick=()=>party(again);
+party(again);
+}
+/* ---------- canvas helpers ---------- */
+function sizeCanvas(c){const d=Math.min(2,devicePixelRatio||1),r=c.getBoundingClientRect();c.width=Math.max(1,Math.round(r.width*d));c.height=Math.max(1,Math.round(r.height*d));c.getContext("2d").setTransform(d,0,0,d,0,0);return[r.width,r.height]}
+function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
+const COLORS=["#e2af55","#ce943d","#d64545","#2f8f5b","#fff9e7","#7fc3d9","#f28cb1"];
+/* ---------- confetti ---------- */
+const fx=$("#fx"),fctx=fx.getContext("2d");let parts=[],fxRun=false;
+function confetti(n){
+sizeCanvas(fx);const W=innerWidth,H=innerHeight;
+for(let i=0;i<n;i++){const L=i%2===0,hrt=Math.random()<.12;parts.push({x:L?-10:W+10,y:H*.78,vx:(L?1:-1)*(3+Math.random()*Math.max(6,W/70)),vy:-(9+Math.random()*Math.max(8,H/60)),w:6+Math.random()*6,h:8+Math.random()*9,r:Math.random()*6,vr:(Math.random()-.5)*.35,c:COLORS[i%COLORS.length],f:Math.random()*6,hrt})}
+if(fxRun)return;fxRun=true;let last=performance.now();
+requestAnimationFrame(function f(now){const dt=Math.min(3,(now-last)/16.67);last=now;const W=innerWidth,H=innerHeight;fctx.clearRect(0,0,W,H);
+parts=parts.filter(p=>p.y<H+40);
+for(const p of parts){p.vx*=Math.pow(.985,dt);p.vy=Math.min(p.vy+.3*dt,3.6);p.f+=.12*dt;p.x+=(p.vx+Math.sin(p.f)*.8)*dt;p.y+=p.vy*dt;p.r+=p.vr*dt;
+fctx.save();fctx.translate(p.x,p.y);fctx.rotate(p.r);if(p.hrt){fctx.font=`${p.h*1.6}px serif`;fctx.fillText("❤️",-p.h*.8,p.h*.5)}else{fctx.scale(1,Math.cos(p.f));fctx.fillStyle=p.c;fctx.fillRect(-p.w/2,-p.h/2,p.w,p.h)}fctx.restore()}
+if(parts.length)requestAnimationFrame(f);else{fctx.clearRect(0,0,W,H);fxRun=false}})}
+/* ---------- road trip ---------- */
+const drive=$("#drive"),dc=$("#driveCanvas");
+const rnd=i=>{const x=Math.sin(i*127.1+311.7)*43758.5453;return x-Math.floor(x)};
+function roadTrip(from,to,beforeFade){return new Promise(res=>{
+drive.classList.add("on");
+const [W,H]=sizeCanvas(dc),c=dc.getContext("2d");
+const SIGN1=16,D=270,SEND=D-7.5,T=5200,HOLD=1600,X=2.75;
+const yh=H*.47,F=Math.min(W*.9,(H-yh)*1.4);
+const P=(x,y,d)=>[W/2+x*F/d,yh+(1-y)*F/d];
+const flakes=Array.from({length:70},()=>({x:Math.random()*W,y:Math.random()*H,s:Math.random()}));
+const sky=c.createLinearGradient(0,0,0,yh);sky.addColorStop(0,"#7fa9c4");sky.addColorStop(1,"#e4ecef");
+let t0=null,lastS=0,lastT=0,faded=false;
+function signAt(d,name,end){
+const k=F/d,[x0,y0]=P(X-1.35,2.75,d),[x1,y1]=P(X+1.35,1.6,d),[sx,sy]=P(X,0,d),a=Math.min(1,(200-d)/80);if(a<=0)return;
+c.globalAlpha=a;c.fillStyle="#7d878b";c.fillRect(sx-.05*k,y1,.1*k,sy-y1);
+c.fillStyle="#fff";rr(c,x0,y0,x1-x0,y1-y0,.08*k);c.fill();c.strokeStyle="#111";c.lineWidth=Math.max(1,.07*k);rr(c,x0+.09*k,y0+.09*k,x1-x0-.18*k,y1-y0-.18*k,.05*k);c.stroke();
+let fs=(y1-y0)*.42;c.font=`800 ${fs}px system-ui,sans-serif`;const tw=c.measureText(name).width,mx=(x1-x0)*.82;if(tw>mx){fs*=mx/tw;c.font=`800 ${fs}px system-ui,sans-serif`}
+c.fillStyle="#111";c.textAlign="center";c.textBaseline="middle";c.fillText(name,(x0+x1)/2,(y0+y1)/2+fs*.04);
+if(end){c.strokeStyle="#d0262b";c.lineWidth=Math.max(2,.14*k);c.lineCap="round";c.beginPath();c.moveTo(x0+(x1-x0)*.1,y1-(y1-y0)*.14);c.lineTo(x1-(x1-x0)*.1,y0+(y1-y0)*.14);c.stroke()}
+c.globalAlpha=1}
+function car(sp,el,brake){
+const cw=Math.min(W*.36,190),ch=cw*.62,cx=W/2,base=H-Math.max(14,H*.035)+Math.sin(el/45)*sp*1.8;
+c.fillStyle="rgba(0,0,0,.28)";c.beginPath();c.ellipse(cx,base,cw*.56,ch*.09,0,0,7);c.fill();
+c.fillStyle="#1d1d1d";rr(c,cx-cw*.47,base-ch*.22,cw*.17,ch*.24,4);c.fill();rr(c,cx+cw*.30,base-ch*.22,cw*.17,ch*.24,4);c.fill();
+c.fillStyle="#a8302a";c.beginPath();c.moveTo(cx-cw*.38,base-ch*.6);c.lineTo(cx-cw*.28,base-ch*.96);c.lineTo(cx+cw*.28,base-ch*.96);c.lineTo(cx+cw*.38,base-ch*.6);c.closePath();c.fill();
+c.fillStyle="#223845";c.beginPath();c.moveTo(cx-cw*.32,base-ch*.64);c.lineTo(cx-cw*.245,base-ch*.9);c.lineTo(cx+cw*.245,base-ch*.9);c.lineTo(cx+cw*.32,base-ch*.64);c.closePath();c.fill();
+c.fillStyle="rgba(255,255,255,.18)";c.beginPath();c.moveTo(cx-cw*.2,base-ch*.88);c.lineTo(cx-cw*.1,base-ch*.88);c.lineTo(cx-cw*.2,base-ch*.66);c.lineTo(cx-cw*.29,base-ch*.66);c.closePath();c.fill();
+c.fillStyle="#c0392b";rr(c,cx-cw*.5,base-ch*.64,cw,ch*.5,ch*.1);c.fill();
+c.fillStyle="#2a2a2a";rr(c,cx-cw*.48,base-ch*.21,cw*.96,ch*.09,3);c.fill();
+if(brake){c.fillStyle="rgba(255,40,40,.28)";[-1,1].forEach(s=>{c.beginPath();c.arc(cx+s*cw*.375,base-ch*.5,cw*.16,0,7);c.fill()})}
+c.fillStyle=brake?"#ff2b2b":"#d24a3d";rr(c,cx-cw*.46,base-ch*.56,cw*.17,ch*.1,3);c.fill();rr(c,cx+cw*.29,base-ch*.56,cw*.17,ch*.1,3);c.fill();
+c.fillStyle="#fff";rr(c,cx-cw*.15,base-ch*.43,cw*.3,ch*.13,2);c.fill();c.fillStyle="#1f4aa8";c.fillRect(cx-cw*.15,base-ch*.43,cw*.045,ch*.13);
+c.fillStyle="#111";c.font=`800 ${ch*.085}px system-ui,sans-serif`;c.textAlign="center";c.textBaseline="middle";c.fillText("FINI ❤",cx+cw*.02,base-ch*.365);
+const gw=cw*.22,gh=ch*.2,gy=base-ch*.96-gh;c.fillStyle="#2f8f5b";c.fillRect(cx-gw/2,gy,gw,gh);c.fillStyle="#e2af55";c.fillRect(cx-gw*.08,gy,gw*.16,gh);c.fillRect(cx-gw/2,gy+gh*.42,gw,gh*.16);
+c.beginPath();c.ellipse(cx-gw*.16,gy-gh*.12,gw*.16,gh*.14,-.5,0,7);c.ellipse(cx+gw*.16,gy-gh*.12,gw*.16,gh*.14,.5,0,7);c.fill()}
+function draw(s,sp,el,k){
+const shk=sp>.5?(Math.random()-.5)*sp*2.2:0;c.save();c.translate(shk,shk*.5);
+c.fillStyle=sky;c.fillRect(-5,-5,W+10,yh+6);
+c.fillStyle="#b7cbc0";c.beginPath();c.moveTo(-5,yh+1);for(let x=-5;x<=W+20;x+=16)c.lineTo(x,yh-(H/600)*(14+11*Math.sin(x*.012+s*.002)+7*Math.sin(x*.035+1)));c.lineTo(W+20,yh+1);c.closePath();c.fill();
+const g=c.createLinearGradient(0,yh,0,H);g.addColorStop(0,"#dfe8e2");g.addColorStop(1,"#f4f7f3");c.fillStyle=g;c.fillRect(-5,yh,W+10,H-yh+5);
+const quad=(a,col)=>{c.fillStyle=col;c.beginPath();c.moveTo(...a[0]);a.slice(1).forEach(p=>c.lineTo(...p));c.closePath();c.fill()};
+quad([P(-2.3,0,.35),P(-2.3,0,500),P(2.3,0,500),P(2.3,0,.35)],"#46524f");
+[-1,1].forEach(sd=>quad([P(sd*2.05,0,.35),P(sd*2.05,0,500),P(sd*2.17,0,500),P(sd*2.17,0,.35)],"#f2f2ec"));
+for(let z=Math.floor(s/6)*6;z<s+220;z+=6){let d1=z-s,d2=d1+2.6;if(d2<.35)continue;d1=Math.max(.35,d1);c.globalAlpha=Math.min(1,(220-d1)/80);quad([P(-.07,0,d1),P(.07,0,d1),P(.07,0,d2),P(-.07,0,d2)],"#f6f3e4")}c.globalAlpha=1;
+const objs=[];
+for(let i=Math.floor(s/8);i<(s+200)/8;i++)[-1,1].forEach(sd=>{const z=i*8+rnd(i*7+sd)*5;objs.push({d:z-s,t:"tree",x:sd*(4.2+rnd(i*3+sd*5)*8),h:2.6+rnd(i+sd)*1.6})});
+for(let i=Math.floor(s/12);i<(s+200)/12;i++)[-1,1].forEach(sd=>objs.push({d:i*12-s,t:"post",x:sd*2.7}));
+objs.push({d:SIGN1-s,t:"sign",n:from,e:true},{d:D-s,t:"sign",n:to,e:false});
+objs.filter(o=>o.d>.45&&o.d<200).sort((a,b)=>b.d-a.d).forEach(o=>{
+if(o.t==="sign")return signAt(o.d,o.n,o.e);
+const a=Math.min(1,(200-o.d)/80),[bx,by]=P(o.x,0,o.d),kk=F/o.d;c.globalAlpha=a;
+if(o.t==="post"){c.fillStyle="#fff";c.fillRect(bx-.06*kk,by-.9*kk,.12*kk,.9*kk);c.fillStyle="#222";c.fillRect(bx-.06*kk,by-.75*kk,.12*kk,.15*kk)}
+else{const th=o.h*kk,tw=th*.42;c.fillStyle="#6d5a45";c.fillRect(bx-tw*.06,by-th*.18,tw*.12,th*.18);c.fillStyle="#2f5d48";c.beginPath();c.moveTo(bx,by-th);c.lineTo(bx-tw/2,by-th*.15);c.lineTo(bx+tw/2,by-th*.15);c.closePath();c.fill();c.fillStyle="#f4f8f4";c.beginPath();c.moveTo(bx,by-th);c.lineTo(bx-tw*.17,by-th*.7);c.lineTo(bx+tw*.17,by-th*.7);c.closePath();c.fill()}
+c.globalAlpha=1});
+if(sp>.25){c.strokeStyle=`rgba(255,255,255,${(sp-.25)*.7})`;c.lineWidth=2;for(let i=0;i<26;i++){const an=Math.random()*Math.PI*2,r0=Math.min(W,H)*(.25+Math.random()*.3),r1=r0+Math.min(W,H)*(.15+sp*.35);c.beginPath();c.moveTo(W/2+Math.cos(an)*r0,yh+Math.sin(an)*r0*.7);c.lineTo(W/2+Math.cos(an)*r1,yh+Math.sin(an)*r1*.7);c.stroke()}}
+c.fillStyle="rgba(255,255,255,.9)";flakes.forEach(f=>{c.beginPath();c.arc(f.x,f.y,1+f.s*2,0,7);c.fill()});
+car(sp,el,k>.62);
+c.restore();
+c.font="700 15px system-ui,sans-serif";const lbl=`${from}  →  ${to}`,lw=c.measureText(lbl).width+30;c.fillStyle="rgba(22,61,52,.88)";rr(c,W/2-lw/2,14,lw,34,17);c.fill();c.fillStyle="#fff9e7";c.textAlign="center";c.textBaseline="middle";c.fillText(lbl,W/2,31);
+if(el>T-150){const a=Math.min(1,(el-T+150)/400),fs=Math.min(W*.09,40);c.globalAlpha=a;c.font=`900 ${fs}px system-ui,sans-serif`;const t=`📍 ${to}!`,w=c.measureText(t).width+40;c.fillStyle="#e2af55";rr(c,W/2-w/2,yh*.42-fs*.8,w,fs*1.6,fs*.8);c.fill();c.fillStyle="#163d34";c.fillText(t,W/2,yh*.42+fs*.04);c.globalAlpha=1}
+}
+requestAnimationFrame(function frame(now){
+if(t0===null){t0=now;lastT=now}
+const el=now-t0,k=Math.min(1,el/T),s=SEND*ease(k),dtm=Math.max(1,now-lastT),v=(s-lastS)/dtm*1000;lastS=s;lastT=now;
+const sp=Math.min(1,v/120);
+flakes.forEach(f=>{f.y+=(1+f.s*1.5)*(dtm/16.7)*(1+sp*3);f.x+=(f.x-W/2)*.012*sp*(dtm/16.7)+Math.sin((now+f.s*999)/600)*.3;if(f.y>H||f.x<-10||f.x>W+10){f.y=-5;f.x=Math.random()*W}});
+draw(s,sp,el,k);
+if(el<T+HOLD)requestAnimationFrame(frame);
+else if(!faded){faded=true;beforeFade&&beforeFade();drive.classList.remove("on");setTimeout(res,460)}
+})})}
+/* ---------- finale: night sky, fireworks, drones ---------- */
+let partyRun=0;
+function party(againLabel){
+const el=$("#party"),cv=$("#partyCanvas"),btns=$("#partyBtns"),id=++partyRun;
+el.classList.add("on");btns.classList.remove("show");
+const [W,H]=sizeCanvas(cv),c=cv.getContext("2d");
+const bg=c.createLinearGradient(0,0,0,H);bg.addColorStop(0,"#03061a");bg.addColorStop(.7,"#0b1a3d");bg.addColorStop(1,"#163d34");
+c.fillStyle=bg;c.fillRect(0,0,W,H);
+const stars=Array.from({length:150},()=>({x:Math.random()*W,y:Math.random()*H*.8,r:Math.random()*1.3+.3,p:Math.random()*6}));
+const lines=["STIGAO SI DO CILJA!","SRETAN BOŽIĆ,","FINI GOSPON ♥"],cols=["#ffd36b","#ffffff","#ff5d7a"];
+const off=document.createElement("canvas");off.width=Math.ceil(W);off.height=Math.ceil(H);const o=off.getContext("2d");
+let fs=Math.min(W*.12,H*.085,70);o.font=`900 ${fs}px system-ui,sans-serif`;const mw=Math.max(...lines.map(l=>o.measureText(l).width));if(mw>W*.92)fs*=W*.92/mw;
+o.font=`900 ${fs}px system-ui,sans-serif`;o.textAlign="center";o.textBaseline="middle";o.fillStyle="#fff";
+const lh=fs*1.3,top=H*.4-lh;lines.forEach((l,i)=>o.fillText(l,W/2,top+i*lh));
+const img=o.getImageData(0,0,off.width,off.height).data,step=Math.max(3,Math.round(fs/10));let targets=[];
+for(let y=0;y<off.height;y+=step)for(let x=0;x<off.width;x+=step)if(img[(y*off.width+x)*4+3]>140)targets.push([x,y]);
+if(targets.length>1800){targets.sort(()=>Math.random()-.5);targets=targets.slice(0,1800)}
+const drones=targets.map(([tx,ty])=>({tx,ty,sx:Math.random()*W,sy:H+20+Math.random()*120,dl:400+Math.random()*1300+(tx/W)*500,du:1500+Math.random()*700,ph:Math.random()*6,col:cols[Math.max(0,Math.min(2,Math.round((ty-top)/lh)))]}));
+const dr=Math.max(1.3,step*.42);
+let rockets=[],sparks=[],hearts=[],t0=performance.now(),last=t0,nextR=t0+300,nextH=t0+2600;
+function burst(x,y){const heart=Math.random()<.35,n=heart?90:80,col=COLORS[Math.floor(Math.random()*COLORS.length)],col2=["#ffd36b","#ff5d7a","#7fe3ff","#b6ff8a","#ffffff"][Math.floor(Math.random()*5)],sc=Math.min(W,H)/320;
+for(let i=0;i<n;i++){let vx,vy;if(heart){const t=i/n*Math.PI*2;vx=16*Math.pow(Math.sin(t),3)*.17*sc;vy=-(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t))*.17*sc}else{const a=Math.random()*Math.PI*2,v=(1+Math.random()*2.6)*sc;vx=Math.cos(a)*v;vy=Math.sin(a)*v}
+sparks.push({x,y,vx,vy,l:1,dec:.009+Math.random()*.008,c:heart?"#ff4d6d":(i%2?col:col2)})}}
+confetti(220);
+requestAnimationFrame(function f(now){
+if(id!==partyRun)return;
+const dt=Math.min(3,(now-last)/16.67),el=now-t0;last=now;
+c.globalCompositeOperation="source-over";c.globalAlpha=.32;c.fillStyle=bg;c.fillRect(0,0,W,H);c.globalAlpha=1;
+stars.forEach(s=>{c.fillStyle=`rgba(255,255,255,${.35+.35*Math.sin(now/500+s.p)})`;c.fillRect(s.x,s.y,s.r,s.r)});
+if(now>nextR){nextR=now+380+Math.random()*650;const x=W*(.1+Math.random()*.8);rockets.push({x,y:H,vx:(Math.random()-.5)*1.2,vy:-(H/70+Math.random()*H/180),ty:H*(.06+Math.random()*.26)})}
+c.globalCompositeOperation="lighter";
+rockets=rockets.filter(r=>{r.x+=r.vx*dt;r.y+=r.vy*dt;r.vy+=.06*dt;c.fillStyle="#ffe7b0";c.beginPath();c.arc(r.x,r.y,2.2,0,7);c.fill();if(r.y<=r.ty||r.vy>=0){burst(r.x,r.y);return false}return true});
+sparks=sparks.filter(p=>{p.vx*=Math.pow(.975,dt);p.vy=p.vy*Math.pow(.975,dt)+.035*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.l-=p.dec*dt;if(p.l<=0)return false;c.globalAlpha=Math.min(1,p.l*1.4);c.fillStyle=p.c;c.beginPath();c.arc(p.x,p.y,1.8,0,7);c.fill();return true});
+c.globalAlpha=1;
+drones.forEach(d=>{let k=(el-d.dl)/d.du;if(k<0){c.globalAlpha=.5;c.fillStyle=d.col;c.fillRect(d.sx,d.sy-(el/d.dl)*40,1.5,1.5);c.globalAlpha=1;return}k=Math.min(1,k);const e=1-Math.pow(1-k,3),x=d.sx+(d.tx-d.sx)*e,y=d.sy+(d.ty-d.sy)*e-Math.sin(e*Math.PI)*60;
+const tw=k<1?.9:.75+.25*Math.sin(now/260+d.ph);c.globalAlpha=tw*.25;c.fillStyle=d.col;c.beginPath();c.arc(x,y,dr*2.3,0,7);c.fill();c.globalAlpha=tw;c.beginPath();c.arc(x,y,dr,0,7);c.fill()});
+c.globalAlpha=1;c.globalCompositeOperation="source-over";
+if(now>nextH){nextH=now+260;hearts.push({x:Math.random()*W,y:H+30,vy:.7+Math.random()*1.1,s:16+Math.random()*20,ph:Math.random()*6})}
+hearts=hearts.filter(h=>{h.y-=h.vy*dt*1.6;c.globalAlpha=Math.min(1,h.y/(H*.35));c.font=`${h.s}px serif`;c.fillText("❤️",h.x+Math.sin(now/500+h.ph)*14,h.y);return h.y>-40});
+c.globalAlpha=1;
+if(el>3800&&!btns.classList.contains("show"))btns.classList.add("show");
+requestAnimationFrame(f)});
+btns.innerHTML=`<button class="gold" id="pAgain">${againLabel}</button><button class="secondary" id="pClose">Zatvori</button>`;
+const close=()=>{partyRun++;el.classList.remove("on")};
+$("#pClose").onclick=close;$("#pAgain").onclick=()=>{close();start(available.length===2?1-quiz:quiz)};
 }
 menu();
 })();
